@@ -42,6 +42,12 @@ export class AuraRenderer {
 
     this.silImage = this.silCtx.createImageData(M, M)
 
+    // 測光用的極小 canvas。16x16 只有 256 個像素，readback 成本可忽略
+    this.meterCanvas = makeCanvas(16)
+    this.meterCtx = this.meterCanvas.getContext('2d', { alpha: false, willReadFrequently: true })
+    this.sceneLum = 128
+    this.meterTick = 0
+
     // 人物位置統計，同樣做平滑，讓光暈跟著人移動但不抖
     this.stats = { cx: M / 2, cy: M / 2, topY: M * 0.25, spread: M * 0.3 }
     this.aura = null
@@ -229,7 +235,7 @@ export class AuraRenderer {
    * size 是正方形邊長；即時預覽與高解析輸出走的是同一條路徑，
    * 差別只在 size 與後續的顆粒 / 邊框處理。
    */
-  render(ctx, video, size, { mirror = true, time = 0, intensity = 1 } = {}) {
+  render(ctx, video, size, { mirror = true, time = 0, intensity = 1, exposure = null } = {}) {
     ctx.save()
     ctx.clearRect(0, 0, size, size)
 
@@ -247,9 +253,26 @@ export class AuraRenderer {
       return
     }
 
+    // 2. 壓暗基礎曝光，替光暈讓出空間。
+    //
+    // screen 混合是 1-(1-a)(1-b)：底圖越亮，能加上去的光越少。
+    // 實測不壓曝光時，亮背景（220）的光環強度只有暗背景（40）的六分之一——
+    // 對著白牆或窗邊自拍等於拍不出東西。
+    //
+    // 壓暗同時也更接近真實：AuraCam 是雙重曝光，基礎曝光本來就被壓過，
+    // 所以真實氣場照都偏暗調。後續 applyFilmTone 會把黑位提回來。
+    const ev = exposure ?? this.measureExposure(video)
+    if (ev < 1) {
+      const v = Math.round(255 * ev)
+      ctx.globalCompositeOperation = 'multiply'
+      ctx.fillStyle = `rgb(${v}, ${v}, ${v})`
+      ctx.fillRect(0, 0, size, size)
+      ctx.globalCompositeOperation = 'source-over'
+    }
+
     this.buildGlow(time)
 
-    // 2. 光暈以 screen 疊加。mask 是在未鏡像的空間算的，
+    // 3. 光暈以 screen 疊加。mask 是在未鏡像的空間算的，
     //    所以要套用跟影像完全一樣的鏡像變換才會對齊。
     ctx.save()
     if (mirror) {
@@ -269,6 +292,31 @@ export class AuraRenderer {
     ctx.globalAlpha = 1
     ctx.restore()
   }
+}
+
+/**
+ * 自動曝光。
+ *
+ * 固定壓暗解決不了問題：暗場景會被壓爛，亮場景又壓得不夠。
+ * 這裡量測畫面平均亮度後動態決定要讓出多少空間——
+ * 暗場景幾乎不動（0.97），大逆光才壓到 0.62。
+ */
+AuraRenderer.prototype.measureExposure = function (source) {
+  // 每 12 幀量一次就夠。光線變化遠比 60fps 慢，而 getImageData 是同步回讀。
+  if (this.meterTick++ % 12 === 0) {
+    drawCover(this.meterCtx, source, 16)
+    const d = this.meterCtx.getImageData(0, 0, 16, 16).data
+    let sum = 0
+    for (let i = 0; i < d.length; i += 4) {
+      sum += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]
+    }
+    const lum = sum / (d.length / 4)
+    // 平滑，避免有人走過或燈閃一下就整個畫面跳一階曝光
+    this.sceneLum += (lum - this.sceneLum) * 0.25
+  }
+
+  const t = Math.min(1, Math.max(0, (this.sceneLum - 90) / 110))
+  return 0.97 - t * 0.35
 }
 
 function drawScaled(ctx, src, scale) {
