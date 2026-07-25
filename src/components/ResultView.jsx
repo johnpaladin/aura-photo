@@ -30,31 +30,32 @@ export default function ResultView({ aura, result, onRetake }) {
         <h2 className="text-2xl font-semibold">{reading.title}</h2>
         <p className="mt-1 text-sm text-white/55">{reading.subtitle}</p>
 
-        <div className="my-5 space-y-3">
-          {reading.bands.map((band, i) => (
-            <div key={i} className="flex items-center gap-3">
+        {/* 顏色 × 方位。同一個脈輪在不同方位意義不同，所以四段都是獨立文案 */}
+        <div className="my-5 space-y-5">
+          {reading.zones.map((zone) => (
+            <div key={zone.key} className="flex gap-3">
               <span
-                className="h-9 w-9 shrink-0 rounded-full"
+                className="mt-1 h-9 w-9 shrink-0 rounded-full"
                 style={{
-                  background: hexOf(band.chakra.rgb),
-                  boxShadow: `0 0 18px ${hexOf(band.chakra.rgb)}88`,
+                  background: hexOf(zone.chakra.rgb),
+                  boxShadow: `0 0 18px ${hexOf(zone.chakra.rgb)}88`,
                 }}
               />
               <div className="min-w-0">
                 <p className="text-sm text-white/85">
-                  {band.chakra.name} · {band.chakra.keyword}
+                  {zone.label} · {zone.chakra.name}
+                  <span className="ml-2 text-xs text-white/40">{zone.meaning}</span>
                 </p>
-                <p className="truncate text-xs text-white/45">{band.label}</p>
+                <p className="mt-1 text-sm leading-relaxed text-white/60">{zone.text}</p>
               </div>
             </div>
           ))}
         </div>
 
         <div className="space-y-3 border-t border-white/10 pt-4 text-sm leading-relaxed text-white/70">
-          {reading.paragraphs.map((p, i) => (
-            <p key={i}>{p}</p>
+          {reading.notes.map((note, i) => (
+            <p key={i}>{note}</p>
           ))}
-          <p className="text-white/50">{reading.coreNote}</p>
         </div>
       </section>
 
@@ -80,6 +81,9 @@ export default function ResultView({ aura, result, onRetake }) {
       </div>
 
       <p className="mt-8 text-center text-[11px] leading-relaxed text-white/25">
+        色彩對應採用 Christopher Hills《Nuclear Evolution》(1977) 確立的彩虹脈輪模型，
+        方位解讀沿用 AuraCam 慣例。此配色為 20 世紀西方的再創造，非古代傳統。
+        <br />
         本 App 純屬娛樂與視覺創作，不具任何醫學或心理診斷意義。
       </p>
     </div>
