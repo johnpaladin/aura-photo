@@ -1,0 +1,14 @@
+node_modules
+dist
+.DS_Store
+*.local
+.vscode/*
+!.vscode/extensions.json
+
+# 本機專屬的權限設定，不該跟著 repo 走
+.claude/settings.local.json
+
+# 由 scripts/prepare-assets.mjs 自動產生（postinstall 會重跑），
+# 不進版控以免 repo 多出十幾 MB 的二進位檔
+public/mediapipe/
+public/models/
