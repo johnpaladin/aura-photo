@@ -1,17 +1,14 @@
-import { useMemo, useRef, useState } from 'react'
-import { buildAura, hexOf } from '../lib/palette.js'
+import { useRef, useState } from 'react'
 
 /**
- * 入口：輸入生日 → 得到專屬色盤。
+ * 入口：只收生日，不透露任何色彩。
  *
- * 這裡刻意即時預覽色盤，讓使用者在開相機前就先看到「我的顏色」，
- * 建立那個「這是我的」的心理連結。
+ * 刻意不做色盤預覽——顏色要留到拍完照才揭曉，那一刻的驚喜是這個 App 的重點。
+ * 連背景光都保持中性（見 Backdrop）。
  */
 export default function BirthdayGate({ support, onStart, onUpload }) {
   const [birthdate, setBirthdate] = useState('')
   const fileRef = useRef(null)
-
-  const preview = useMemo(() => (birthdate ? buildAura(birthdate) : null), [birthdate])
   const ready = Boolean(birthdate)
 
   const handleFile = (e) => {
@@ -21,70 +18,52 @@ export default function BirthdayGate({ support, onStart, onUpload }) {
   }
 
   return (
-    <div className="relative z-10 mx-auto flex min-h-full w-full max-w-md flex-col justify-center px-6 py-12">
-      <header className="mb-10 text-center">
-        <p className="mb-3 text-xs tracking-[0.35em] text-white/40">A U R A · P H O T O</p>
-        <h1 className="text-4xl leading-tight font-semibold">氣場攝影</h1>
-        <p className="mt-3 text-sm leading-relaxed text-white/55">
-          輸入你的生日，取得專屬色盤。
+    <div className="animate-rise relative z-10 mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center px-8 py-16">
+      <header className="text-center">
+        <p className="text-[10px] font-light tracking-[0.5em] text-white/30">AURA</p>
+        <h1 className="mt-6 text-[2.75rem] leading-none font-extralight tracking-[0.12em] text-white/95">
+          氣場攝影
+        </h1>
+        <p className="mt-6 text-sm leading-loose font-light text-white/40">
+          拍下之後，
           <br />
-          然後看看今天的光是什麼顏色。
+          才會知道今天的光是什麼顏色。
         </p>
       </header>
 
-      <label className="mb-2 block text-sm text-white/70" htmlFor="birthdate">
-        你的生日
-      </label>
-      <input
-        id="birthdate"
-        type="date"
-        value={birthdate}
-        max={new Date().toISOString().slice(0, 10)}
-        onChange={(e) => setBirthdate(e.target.value)}
-        className="w-full rounded-2xl border border-white/15 bg-white/8 px-4 py-4 text-lg text-white outline-none backdrop-blur transition focus:border-white/40 focus:bg-white/12"
-      />
-      <p className="mt-2 text-xs text-white/35">
-        色盤只由生日決定，同一個人每次都會是同一組顏色。
-      </p>
-
-      {preview && (
-        <div className="mt-8 rounded-3xl border border-white/12 bg-white/5 p-5 backdrop-blur">
-          <p className="mb-4 text-xs tracking-widest text-white/45">你的色盤</p>
-          <div className="mb-4 flex gap-2">
-            {[preview.top, preview.left, preview.right, preview.core].map((c, i) => (
-              <div key={i} className="flex-1">
-                <div
-                  className="h-14 rounded-xl shadow-lg"
-                  style={{ background: hexOf(c.rgb), boxShadow: `0 8px 28px ${hexOf(c.rgb)}55` }}
-                />
-                <p className="mt-2 text-center text-[10px] text-white/50">{c.name}</p>
-              </div>
-            ))}
-          </div>
-          <p className="text-sm text-white/70">{preview.reading.headline}</p>
-        </div>
-      )}
+      <div className="mt-20">
+        <label
+          htmlFor="birthdate"
+          className="block text-center text-[10px] tracking-[0.35em] text-white/30"
+        >
+          你的生日
+        </label>
+        <input
+          id="birthdate"
+          type="date"
+          value={birthdate}
+          max={new Date().toISOString().slice(0, 10)}
+          onChange={(e) => setBirthdate(e.target.value)}
+          className="mt-5 w-full bg-transparent text-center text-xl font-light tracking-wide text-white/90 outline-none [color-scheme:dark]"
+        />
+        <div className="hairline mt-4" />
+      </div>
 
       {!support.ok && (
-        <div className="mt-6 rounded-2xl border border-amber-300/25 bg-amber-300/10 p-4 text-sm text-amber-100/90">
+        <p className="mt-10 text-center text-xs leading-loose font-light text-amber-200/60">
           {support.message}
-        </div>
+        </p>
       )}
 
-      <div className="safe-bottom mt-8 space-y-3">
+      <div className="safe-bottom mt-20 flex flex-col items-center gap-8">
         {support.ok && (
           <button
             type="button"
             disabled={!ready}
             onClick={() => onStart(birthdate)}
-            className="animate-shimmer w-full rounded-2xl py-4 text-base font-semibold text-[#12091f] shadow-xl transition disabled:cursor-not-allowed disabled:opacity-35"
-            style={{
-              backgroundImage: preview
-                ? `linear-gradient(110deg, ${hexOf(preview.top.rgb)}, ${hexOf(preview.core.rgb)}, ${hexOf(preview.left.rgb)}, ${hexOf(preview.top.rgb)})`
-                : 'linear-gradient(110deg, #a855f7, #f59e0b, #34d399, #a855f7)',
-            }}
+            className="w-full rounded-full border border-white/25 py-4 text-sm font-light tracking-[0.3em] text-white/90 transition duration-500 hover:border-white/45 hover:bg-white/5 disabled:border-white/10 disabled:text-white/20"
           >
-            開啟相機
+            開始
           </button>
         )}
 
@@ -92,9 +71,9 @@ export default function BirthdayGate({ support, onStart, onUpload }) {
           type="button"
           disabled={!ready}
           onClick={() => fileRef.current?.click()}
-          className="w-full rounded-2xl border border-white/15 bg-white/5 py-4 text-base text-white/80 transition hover:bg-white/10 disabled:opacity-35"
+          className="text-xs font-light tracking-[0.2em] text-white/35 underline-offset-8 transition hover:text-white/60 disabled:text-white/15"
         >
-          改為上傳一張照片
+          改為上傳照片
         </button>
         <input
           ref={fileRef}

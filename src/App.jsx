@@ -39,8 +39,10 @@ export default function App() {
   }
 
   return (
-    <main className="relative min-h-full">
-      <Backdrop aura={aura} />
+    <main className="grain relative min-h-dvh">
+      {/* 背景光只在照片產生後才染上色盤。在此之前保持中性，
+          否則一輸入生日背景就變色，等於提前劇透。 */}
+      <Backdrop aura={step === 'result' ? aura : null} />
 
       {step === 'intro' && (
         <BirthdayGate support={support} onStart={startCamera} onUpload={startUpload} />

@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useCamera } from '../hooks/useCamera.js'
 import { useAuraStage } from '../hooks/useAuraStage.js'
 import { canvasToBlob, renderPolaroid } from '../lib/polaroid.js'
-import { hexOf } from '../lib/palette.js'
 
 const PREVIEW_SIZE = 640
 
@@ -61,27 +60,17 @@ export default function Stage({ aura, mode, imageSrc, onResult, onBack }) {
   const loading = modelState === 'loading' || (isCamera && camera.state === 'starting')
 
   return (
-    <div className="relative z-10 mx-auto flex min-h-full w-full max-w-md flex-col px-5 py-6">
-      <div className="mb-5 flex items-center justify-between">
-        <button
-          type="button"
-          onClick={onBack}
-          className="rounded-full border border-white/15 px-4 py-2 text-sm text-white/70 transition hover:bg-white/10"
-        >
-          ← 返回
-        </button>
-        <div className="flex gap-1.5">
-          {[aura.top, aura.left, aura.right, aura.core].map((c, i) => (
-            <span
-              key={i}
-              className="h-3 w-3 rounded-full"
-              style={{ background: hexOf(c.rgb), boxShadow: `0 0 10px ${hexOf(c.rgb)}` }}
-            />
-          ))}
-        </div>
-      </div>
+    <div className="animate-rise relative z-10 mx-auto flex min-h-dvh w-full max-w-sm flex-col px-6 py-8">
+      <button
+        type="button"
+        onClick={onBack}
+        className="self-start text-xs font-light tracking-[0.25em] text-white/30 transition hover:text-white/60"
+      >
+        返回
+      </button>
 
-      <div className="relative aspect-square w-full overflow-hidden rounded-[2rem] border border-white/12 bg-black shadow-2xl">
+      {/* 柔角方框而非圓形：輸出是方的，取景框要跟成品一致才不會所見非所得 */}
+      <div className="relative mt-8 aspect-square w-full overflow-hidden rounded-[2.5rem] bg-black/60">
         <canvas
           ref={canvasRef}
           width={PREVIEW_SIZE}
@@ -108,22 +97,24 @@ export default function Stage({ aura, mode, imageSrc, onResult, onBack }) {
         )}
 
         {loading && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/70 backdrop-blur-sm">
-            <div className="h-8 w-8 animate-spin rounded-full border-2 border-white/20 border-t-white/80" />
-            <p className="text-sm text-white/60">
-              {modelState === 'loading' ? '載入氣場模型…' : '開啟相機…'}
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-5 bg-[#0a0612]/80">
+            <div className="h-6 w-6 animate-spin rounded-full border border-white/10 border-t-white/50" />
+            <p className="text-[10px] font-light tracking-[0.3em] text-white/35">
+              {modelState === 'loading' ? '載入中' : '開啟相機'}
             </p>
           </div>
         )}
 
         {camera.state === 'error' && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/80 px-8 text-center">
-            <p className="font-medium text-white">{camera.error?.title}</p>
-            <p className="text-sm text-white/60">{camera.error?.message}</p>
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#0a0612]/90 px-12 text-center">
+            <p className="text-sm font-light text-white/85">{camera.error?.title}</p>
+            <p className="text-xs leading-loose font-light text-white/40">
+              {camera.error?.message}
+            </p>
             <button
               type="button"
               onClick={camera.start}
-              className="mt-3 rounded-full border border-white/25 px-5 py-2 text-sm"
+              className="mt-2 text-xs font-light tracking-[0.25em] text-white/60"
             >
               再試一次
             </button>
@@ -131,33 +122,28 @@ export default function Stage({ aura, mode, imageSrc, onResult, onBack }) {
         )}
 
         {modelState === 'error' && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/80 px-8 text-center">
-            <p className="font-medium text-white">模型載入失敗</p>
-            <p className="text-sm text-white/60">請確認網路連線後重新整理頁面。</p>
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#0a0612]/90 px-12 text-center">
+            <p className="text-sm font-light text-white/85">模型載入失敗</p>
+            <p className="text-xs leading-loose font-light text-white/40">
+              請確認網路連線後重新整理。
+            </p>
           </div>
         )}
       </div>
 
-      <p className="mt-4 h-5 text-center text-xs text-white/40">
-        {active && modelState === 'ready' && !hasSubject
-          ? '把臉移到畫面中央，光會自己找上來'
-          : '準備好就按下快門'}
+      <p className="mt-10 h-4 text-center text-[10px] font-light tracking-[0.25em] text-white/25">
+        {active && modelState === 'ready' && !hasSubject ? '把臉移到中央' : ''}
       </p>
 
-      <div className="safe-bottom mt-auto flex justify-center pt-6">
+      <div className="safe-bottom mt-auto flex justify-center pt-10">
         <button
           type="button"
           onClick={handleCapture}
           disabled={!active || modelState !== 'ready' || busy}
           aria-label="拍照"
-          className="group relative h-20 w-20 rounded-full border-4 border-white/80 transition active:scale-95 disabled:opacity-30"
+          className="group relative h-16 w-16 rounded-full border border-white/40 transition duration-500 hover:border-white/70 disabled:border-white/12"
         >
-          <span
-            className="absolute inset-1.5 rounded-full transition group-active:inset-3"
-            style={{
-              backgroundImage: `linear-gradient(135deg, ${hexOf(aura.top.rgb)}, ${hexOf(aura.core.rgb)})`,
-            }}
-          />
+          <span className="absolute inset-[5px] rounded-full bg-white/85 transition duration-300 group-active:inset-[9px] group-disabled:bg-white/15" />
         </button>
       </div>
     </div>

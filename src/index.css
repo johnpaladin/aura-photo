@@ -11,7 +11,7 @@
 html,
 body,
 #root {
-  height: 100%;
+  min-height: 100%;
 }
 
 body {
@@ -28,40 +28,83 @@ body {
   padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
 }
 
-/* 背景緩慢流動的氛圍光 */
+/* 背景光：慢、淡、幾乎察覺不到在動 */
 @keyframes drift {
   0%,
   100% {
     transform: translate3d(0, 0, 0) scale(1);
-    opacity: 0.55;
+    opacity: 0.42;
   }
   50% {
-    transform: translate3d(0, -4%, 0) scale(1.12);
-    opacity: 0.8;
+    transform: translate3d(0, -3%, 0) scale(1.1);
+    opacity: 0.62;
   }
 }
 
 .animate-drift {
-  animation: drift 14s ease-in-out infinite;
+  animation: drift 26s ease-in-out infinite;
 }
 
-@keyframes shimmer {
-  0% {
-    background-position: 0% 50%;
+/* 內容淡入。空靈感有一半來自「東西是浮現的，不是彈出來的」 */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
   }
-  100% {
-    background-position: 200% 50%;
+  to {
+    opacity: 1;
+    transform: none;
   }
 }
 
-.animate-shimmer {
-  background-size: 200% 200%;
-  animation: shimmer 6s linear infinite;
+.animate-rise {
+  animation: rise 1.1s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* 極細的底片顆粒，壓住漸層的塑膠感 */
+.grain::after {
+  content: '';
+  position: fixed;
+  inset: -50%;
+  pointer-events: none;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* date input 的內部是自己的 flex 佈局，text-align 對它無效。
+   改成讓整個控制項縮到內容寬度再置中，日曆圖示才會跟數字一起對稱。 */
+input[type='date'] {
+  display: block;
+  width: auto;
+  margin-inline: auto;
+}
+
+input[type='date']::-webkit-calendar-picker-indicator {
+  filter: invert(1);
+  opacity: 0.25;
+  cursor: pointer;
+  transition: opacity 0.3s;
+}
+
+input[type='date']::-webkit-calendar-picker-indicator:hover {
+  opacity: 0.6;
+}
+
+/* 只有一條髮絲粗細的分隔線，且兩端淡出 */
+.hairline {
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.14) 20%,
+    rgba(255, 255, 255, 0.14) 80%,
+    transparent
+  );
 }
 
 @media (prefers-reduced-motion: reduce) {
   .animate-drift,
-  .animate-shimmer {
+  .animate-rise {
     animation: none;
   }
 }
