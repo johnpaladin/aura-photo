@@ -51,10 +51,20 @@ export class AuraRenderer {
     // 人物位置統計，同樣做平滑，讓光暈跟著人移動但不抖
     this.stats = { cx: M / 2, cy: M / 2, topY: M * 0.25, spread: M * 0.3 }
     this.aura = null
+
+    // 臉部錨點與表情。抓不到臉時為 null，drawColorField 會退回 mask 質心定位。
+    this.face = null
+    this.expr = { joy: 0, tension: 0, alert: 0, open: 0, calm: 0 }
   }
 
   setAura(aura) {
     this.aura = aura
+  }
+
+  /** @param {{anchors: object|null, expression: object, valid: boolean}} face */
+  setFace(face) {
+    this.face = face?.anchors ?? null
+    if (face?.expression) this.expr = face.expression
   }
 
   /**
@@ -148,17 +158,27 @@ export class AuraRenderer {
   drawColorField(time) {
     const ctx = this.colorCtx
     const { top, left, right, core } = this.aura
-    const { cx, cy, topY, spread } = this.stats
+    const e = this.expr
 
-    const t = time * 0.00035
-    const wob = (phase, amp) => Math.sin(t + phase) * amp
-    const pulse = (phase) => 0.82 + Math.sin(t * 1.7 + phase) * 0.18
+    // 表情不改變色盤（那是生日決定的），只改變光的「行為」：
+    // 範圍大小、哪一區主導、脈動快慢。
+    const expand = 1 + e.joy * 0.28 - e.tension * 0.22
+    const speed = 1 + e.tension * 0.9 + e.open * 0.5 - e.calm * 0.55
+    const amp = 0.16 + e.open * 0.22
+    const gainTop = 1 + e.alert * 0.55 - e.calm * 0.15
+    const gainSide = 1 + e.joy * 0.3 - e.calm * 0.2
+    const gainCore = 1 + e.tension * 0.45 + e.joy * 0.18
+
+    const t = time * 0.00035 * speed
+    const wob = (phase, a) => Math.sin(t + phase) * a
+    const pulse = (phase) => 1 - amp + Math.sin(t * 1.7 + phase) * amp
 
     ctx.clearRect(0, 0, M, M)
     ctx.globalCompositeOperation = 'lighter'
 
     const blob = (x, y, r, rgb, strength) => {
-      const g = ctx.createRadialGradient(x, y, 0, x, y, r)
+      const rr = Math.max(4, r * expand)
+      const g = ctx.createRadialGradient(x, y, 0, x, y, rr)
       g.addColorStop(0, rgbaOf(rgb, 0.95 * strength))
       g.addColorStop(0.45, rgbaOf(rgb, 0.5 * strength))
       g.addColorStop(1, rgbaOf(rgb, 0))
@@ -166,14 +186,32 @@ export class AuraRenderer {
       ctx.fillRect(0, 0, M, M)
     }
 
-    // 頭頂弧線：心智 / 未來能量
-    blob(cx + wob(0, 5), topY - spread * 0.42 + wob(1.1, 4), spread * 2.0, top.rgb, pulse(0))
-    // 左側：內在狀態
-    blob(cx - spread * 1.05 + wob(2.2, 6), cy + wob(0.6, 5), spread * 1.5, left.rgb, pulse(1.4))
-    // 右側：對外表達
-    blob(cx + spread * 1.05 + wob(4.0, 6), cy + wob(3.1, 5), spread * 1.5, right.rgb, pulse(2.8))
-    // 中心：驅動核心，偏暖
-    blob(cx, cy + spread * 0.25, spread * 1.0, core.rgb, pulse(4.2) * 0.9)
+    if (this.face) {
+      // 有臉：把每一區錨到真正的解剖位置，而不是用質心猜
+      const f = this.face
+      const fw = Math.max(M * 0.12, f.faceW * M)
+      // 沿著眼睛連線的方向擺左右兩區，歪頭時整片光會跟著轉
+      const sx = Math.cos(f.roll)
+      const sy = Math.sin(f.roll)
+      const px = (p) => p.x * M
+      const py = (p) => p.y * M
+      // 左右兩區錨在頸肩高度而非眼睛高度。錨在眼睛時，緊裁切的人像
+      // 會因為眼睛位置很高，讓兩側的光溢進頭頂區、把頂輪的顏色蓋掉。
+      const sideX = px(f.throat)
+      const sideY = py(f.throat)
+
+      blob(px(f.crown) + wob(0, 3), py(f.crown) + wob(1.1, 3), fw * 1.95, top.rgb, pulse(0) * gainTop)
+      blob(sideX - sx * fw * 1.35 + wob(2.2, 4), sideY - sy * fw * 1.35 + wob(0.6, 3), fw * 1.45, left.rgb, pulse(1.4) * gainSide)
+      blob(sideX + sx * fw * 1.35 + wob(4.0, 4), sideY + sy * fw * 1.35 + wob(3.1, 3), fw * 1.45, right.rgb, pulse(2.8) * gainSide)
+      blob(px(f.heart), py(f.heart), fw * 1.35, core.rgb, pulse(4.2) * 0.9 * gainCore)
+    } else {
+      // 沒抓到臉（轉頭、遮擋、上傳的非人像）：退回原本的 mask 質心定位
+      const { cx, cy, topY, spread } = this.stats
+      blob(cx + wob(0, 5), topY - spread * 0.42 + wob(1.1, 4), spread * 2.0, top.rgb, pulse(0) * gainTop)
+      blob(cx - spread * 1.05 + wob(2.2, 6), cy + wob(0.6, 5), spread * 1.5, left.rgb, pulse(1.4) * gainSide)
+      blob(cx + spread * 1.05 + wob(4.0, 6), cy + wob(3.1, 5), spread * 1.5, right.rgb, pulse(2.8) * gainSide)
+      blob(cx, cy + spread * 0.25, spread * 1.0, core.rgb, pulse(4.2) * 0.9 * gainCore)
+    }
 
     ctx.globalCompositeOperation = 'source-over'
   }

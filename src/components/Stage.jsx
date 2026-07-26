@@ -28,7 +28,7 @@ export default function Stage({ aura, mode, imageSrc, onResult, onBack }) {
 
   const active = isCamera ? camera.state === 'ready' : imgReady
 
-  const { modelState, hasSubject, renderer } = useAuraStage({
+  const { modelState, hasSubject, renderer, readMoment } = useAuraStage({
     sourceRef,
     canvasRef,
     aura,
@@ -43,6 +43,8 @@ export default function Stage({ aura, mode, imageSrc, onResult, onBack }) {
     if (!src || busy) return
     setBusy(true)
     try {
+      // 表情要在凍結前先讀，這才是「按下快門那一刻」的狀態
+      const moment = readMoment()
       // 輸出不鏡像——否則畫面裡的文字、衣服圖案會左右相反
       const canvas = renderPolaroid(renderer, src, aura, {
         mirror: false,
@@ -51,11 +53,11 @@ export default function Stage({ aura, mode, imageSrc, onResult, onBack }) {
       // JPEG 而非 PNG：實測 2.8MB → 307KB，而底片顆粒本來就會蓋掉壓縮痕跡，
       // 肉眼看不出差別。分享到 LINE / IG 時這 9 倍差距很有感。
       const blob = await canvasToBlob(canvas, 'image/jpeg', 0.92)
-      onResult({ blob, url: URL.createObjectURL(blob) })
+      onResult({ blob, url: URL.createObjectURL(blob), moment })
     } finally {
       setBusy(false)
     }
-  }, [aura, busy, onResult, renderer])
+  }, [aura, busy, onResult, readMoment, renderer])
 
   const loading = modelState === 'loading' || (isCamera && camera.state === 'starting')
 

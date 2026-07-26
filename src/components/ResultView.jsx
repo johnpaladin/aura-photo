@@ -76,6 +76,25 @@ export default function ResultView({ aura, result, onRetake }) {
             <p key={i}>{note}</p>
           ))}
         </div>
+
+        {/* 拍攝當下：唯一不由生日決定的一段。只在真的偵測到臉時出現。 */}
+        {result.moment && (
+          <>
+            <div className="hairline mt-12" />
+            <div className="mt-12">
+              <p className="text-[10px] font-light tracking-[0.35em] text-white/30">拍攝當下</p>
+              <p className="mt-4 text-xl font-extralight tracking-[0.15em] text-white/85">
+                {result.moment.label}
+              </p>
+              <p className="mt-4 text-sm leading-loose font-light text-white/55">
+                {result.moment.text}
+              </p>
+              <p className="mt-4 text-[10px] leading-loose font-light text-white/25">
+                這一段來自你按下快門時的表情，是整張照片裡唯一不由生日決定的部分。
+              </p>
+            </div>
+          </>
+        )}
       </section>
 
       <div className="safe-bottom mt-20 flex flex-col items-center gap-8">

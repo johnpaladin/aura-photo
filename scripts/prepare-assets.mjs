@@ -16,9 +16,20 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const WASM_SRC = resolve(root, 'node_modules/@mediapipe/tasks-vision/wasm')
 const WASM_DEST = resolve(root, 'public/mediapipe/wasm')
 
-const MODEL_DEST = resolve(root, 'public/models/selfie_segmenter.tflite')
-const MODEL_URL =
-  'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite'
+const MODELS = [
+  {
+    dest: resolve(root, 'public/models/selfie_segmenter.tflite'),
+    url: 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite',
+    minBytes: 100_000,
+    name: 'selfie_segmenter.tflite',
+  },
+  {
+    dest: resolve(root, 'public/models/face_landmarker.task'),
+    url: 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/latest/face_landmarker.task',
+    minBytes: 2_000_000,
+    name: 'face_landmarker.task',
+  },
+]
 
 async function copyWasm() {
   if (!existsSync(WASM_SRC)) {
@@ -30,25 +41,25 @@ async function copyWasm() {
   console.log('[prepare-assets] wasm 已複製到 public/mediapipe/wasm')
 }
 
-async function fetchModel() {
-  if (existsSync(MODEL_DEST)) {
-    const { size } = await stat(MODEL_DEST)
-    if (size > 100_000) {
-      console.log('[prepare-assets] 模型已存在，略過下載')
+async function fetchModel({ dest, url, minBytes, name }) {
+  if (existsSync(dest)) {
+    const { size } = await stat(dest)
+    if (size > minBytes) {
+      console.log(`[prepare-assets] ${name} 已存在，略過下載`)
       return
     }
   }
-  await mkdir(dirname(MODEL_DEST), { recursive: true })
-  console.log('[prepare-assets] 下載 selfie_segmenter.tflite ...')
-  const res = await fetch(MODEL_URL)
-  if (!res.ok) throw new Error(`下載模型失敗：HTTP ${res.status}`)
-  await writeFile(MODEL_DEST, Buffer.from(await res.arrayBuffer()))
-  console.log('[prepare-assets] 模型下載完成')
+  await mkdir(dirname(dest), { recursive: true })
+  console.log(`[prepare-assets] 下載 ${name} ...`)
+  const res = await fetch(url)
+  if (!res.ok) throw new Error(`下載 ${name} 失敗：HTTP ${res.status}`)
+  await writeFile(dest, Buffer.from(await res.arrayBuffer()))
+  console.log(`[prepare-assets] ${name} 下載完成`)
 }
 
 try {
   await copyWasm()
-  await fetchModel()
+  for (const model of MODELS) await fetchModel(model)
 } catch (err) {
   // 不要讓資產準備失敗直接炸掉 install，給出清楚訊息即可
   console.error('[prepare-assets] 失敗：', err.message)
