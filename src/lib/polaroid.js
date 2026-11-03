@@ -1,5 +1,6 @@
 import { applyFilmTone, applyGrain, applyVignette } from './film.js'
 import { hexOf } from './palette.js'
+import { buildDepthLayers } from './depthLayers.js'
 
 /**
  * 高解析輸出。
@@ -24,7 +25,8 @@ export const POLAROID = {
  * @param {HTMLVideoElement|HTMLCanvasElement|HTMLImageElement} source 要凍結的來源
  * @param {object} aura buildAura() 的結果
  * @param {object} opts
- * @returns {HTMLCanvasElement}
+ * @returns {{ canvas: HTMLCanvasElement, layers: object|null }}
+ *   layers 是給結果頁做傾斜視差的分層影像，畫面裡沒有人時為 null。
  */
 export function renderPolaroid(renderer, source, aura, opts = {}) {
   // 注意：預覽是鏡像的（自拍直覺），但輸出預設不鏡像——
@@ -42,6 +44,10 @@ export function renderPolaroid(renderer, source, aura, opts = {}) {
   applyFilmTone(pctx, S, S)
   applyGrain(pctx, S, S, { opacity: 0.2, scale: 1.35 })
   applyVignette(pctx, S, S, { strength: 0.5, inner: 0.42 })
+
+  // 分層要在加相框之前、用同一張已上完底片質感的影像來拆，
+  // 這樣三層疊回去跟存下來的照片是同一個色調，傾斜時不會「換了一張圖」。
+  const layers = buildDepthLayers(photo, renderer)
 
   // 再把影像放進相框
   const out = document.createElement('canvas')
@@ -61,7 +67,7 @@ export function renderPolaroid(renderer, source, aura, opts = {}) {
 
   if (showCaption) drawCaption(ctx, aura)
 
-  return out
+  return { canvas: out, layers }
 }
 
 function drawFrameBackground(ctx) {

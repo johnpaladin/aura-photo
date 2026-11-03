@@ -46,14 +46,14 @@ export default function Stage({ aura, mode, imageSrc, onResult, onBack }) {
       // 表情要在凍結前先讀，這才是「按下快門那一刻」的狀態
       const moment = readMoment()
       // 輸出不鏡像——否則畫面裡的文字、衣服圖案會左右相反
-      const canvas = renderPolaroid(renderer, src, aura, {
+      const { canvas, layers } = renderPolaroid(renderer, src, aura, {
         mirror: false,
         time: performance.now(),
       })
       // JPEG 而非 PNG：實測 2.8MB → 307KB，而底片顆粒本來就會蓋掉壓縮痕跡，
       // 肉眼看不出差別。分享到 LINE / IG 時這 9 倍差距很有感。
       const blob = await canvasToBlob(canvas, 'image/jpeg', 0.92)
-      onResult({ blob, url: URL.createObjectURL(blob), moment })
+      onResult({ blob, url: URL.createObjectURL(blob), moment, layers })
     } finally {
       setBusy(false)
     }

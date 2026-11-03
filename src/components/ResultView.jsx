@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { hexOf } from '../lib/palette.js'
 import { saveImage } from '../lib/share.js'
 import { isIOS } from '../lib/env.js'
+import TiltPhoto from './TiltPhoto.jsx'
 
 /** 色盤在這裡第一次揭曉——前面所有畫面都刻意不透露顏色。 */
 export default function ResultView({ aura, result, onRetake }) {
@@ -17,12 +18,8 @@ export default function ResultView({ aura, result, onRetake }) {
 
   return (
     <div className="animate-rise relative z-10 mx-auto w-full max-w-sm px-8 py-12">
-      <img
-        src={result.url}
-        alt="你的氣場照"
-        className="mx-auto w-full rounded-sm"
-        style={{ boxShadow: `0 30px 90px -30px ${hexOf(aura.top.rgb)}55` }}
-      />
+      {/* 傾斜手機時照片會分層位移，產生立體錯覺。存下來的仍是平面的那張 */}
+      <TiltPhoto url={result.url} layers={result.layers} glowColor={hexOf(aura.top.rgb)} />
 
       {isIOS && (
         <p className="mt-4 text-center text-[10px] font-light tracking-[0.2em] text-white/25">
